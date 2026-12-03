@@ -2,31 +2,31 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var recordStore = RecordStore()
+    @StateObject private var profileStore: ProfileStore
     @StateObject private var bluetooth: BluetoothManager
-    @State private var profile: UserProfile
 
     /// 上一次保存锁定记录的时间，用于给同一次上秤的重复锁定包去重。
     @State private var lastSavedAt: Date = .distantPast
 
     init() {
-        let loaded = UserProfile.load()
-        _profile = State(initialValue: loaded)
-        _bluetooth = StateObject(wrappedValue: BluetoothManager(profile: loaded))
+        let store = ProfileStore()
+        _profileStore = StateObject(wrappedValue: store)
+        _bluetooth = StateObject(wrappedValue: BluetoothManager(profile: store.current))
     }
 
     var body: some View {
         TabView {
-            MeasureView(bluetooth: bluetooth, profile: profile)
+            MeasureView(bluetooth: bluetooth, profileStore: profileStore)
                 .tabItem {
                     Label("测量", systemImage: "scalemass")
                 }
 
-            HistoryView(recordStore: recordStore)
+            HistoryView(recordStore: recordStore, profileStore: profileStore)
                 .tabItem {
                     Label("历史", systemImage: "chart.line.uptrend.xyaxis")
                 }
 
-            SettingsView(profile: $profile)
+            SettingsView(profileStore: profileStore)
                 .tabItem {
                     Label("档案", systemImage: "person.crop.circle")
                 }
@@ -36,9 +36,9 @@ struct ContentView: View {
                 saveLocked(measurement)
             }
         }
-        .onChange(of: profile) { _, newProfile in
-            newProfile.save()
-            bluetooth.profile = newProfile
+        .onChange(of: profileStore.currentId) { _, _ in
+            // 切换成员后，下一次测量发给秤的参数和估算都按新成员。
+            bluetooth.profile = profileStore.current
         }
     }
 
@@ -47,6 +47,8 @@ struct ContentView: View {
         let now = Date()
         guard now.timeIntervalSince(lastSavedAt) > 3 else { return }
         lastSavedAt = now
+
+        let profile = profileStore.current
 
         // 锁定包自带阻抗优先；没有（或为 0）时用连接层最近收到的阻抗
         // （协议 B 的阻抗可能单独走 0xD6 包，先后到达）。
@@ -65,7 +67,8 @@ struct ContentView: View {
                                   impedance1: measurement.impedance1,
                                   impedance2: measurement.impedance2,
                                   heightCm: profile.heightCm,
-                                  composition: composition)
+                                  composition: composition,
+                                  profileId: profile.id)
         recordStore.add(record)
 
         // 苹果健康中转（可选、默认关）：本地保存成功后顺带写入苹果健康，

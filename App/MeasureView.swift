@@ -2,7 +2,9 @@ import SwiftUI
 
 struct MeasureView: View {
     @ObservedObject var bluetooth: BluetoothManager
-    var profile: UserProfile
+    @ObservedObject var profileStore: ProfileStore
+
+    private var profile: UserProfile { profileStore.current }
 
     var body: some View {
         NavigationStack {
@@ -11,6 +13,8 @@ struct MeasureView: View {
                     Spacer()
 
                     statusPill
+
+                    profileSwitcher
 
                     weightCard
 
@@ -104,6 +108,31 @@ struct MeasureView: View {
                 .fontWeight(.semibold)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Member switcher
+
+    /// 当前成员切换胶囊：多人共用一台秤时，上秤前先在这里选对人。
+    private var profileSwitcher: some View {
+        Menu {
+            ForEach(profileStore.profiles) { member in
+                Button {
+                    profileStore.setCurrent(member.id)
+                } label: {
+                    if member.id == profileStore.currentId {
+                        Label(member.name, systemImage: "checkmark")
+                    } else {
+                        Text(member.name)
+                    }
+                }
+            }
+        } label: {
+            Label("当前成员：\(profile.name)", systemImage: "person.crop.circle")
+                .font(.subheadline)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .glassEffect(.regular.interactive(), in: .capsule)
+        }
     }
 
     // MARK: - Liquid Glass pieces

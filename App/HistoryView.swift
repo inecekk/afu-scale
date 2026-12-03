@@ -3,9 +3,21 @@ import SwiftUI
 
 struct HistoryView: View {
     @ObservedObject var recordStore: RecordStore
+    @ObservedObject var profileStore: ProfileStore
+
+    /// nil = 全部成员。
+    @State private var filterProfileId: UUID?
+    @State private var showingManualEntry = false
+
+    private var filteredRecords: [WeightRecord] {
+        guard let filterProfileId else { return recordStore.records }
+        return recordStore.records.filter {
+            ($0.profileId ?? profileStore.profiles.first?.id) == filterProfileId
+        }
+    }
 
     private var sortedDescending: [WeightRecord] {
-        recordStore.records.sorted { $0.date > $1.date }
+        filteredRecords.sorted { $0.date > $1.date }
     }
 
     var body: some View {
@@ -15,7 +27,13 @@ struct HistoryView: View {
                     ContentUnavailableView {
                         Label("还没有记录", systemImage: "scalemass")
                     } description: {
-                        Text("去「测量」页站上秤测一次，这里就会出现历史和趋势。")
+                        Text("去「测量」页站上秤测一次，或者点右上角 + 手动录入一笔。")
+                    }
+                } else if filteredRecords.isEmpty {
+                    ContentUnavailableView {
+                        Label("该成员还没有记录", systemImage: "person.crop.circle")
+                    } description: {
+                        Text("换个成员看看，或者给这个成员录入第一笔。")
                     }
                 } else {
                     VStack(spacing: 16) {
@@ -28,13 +46,62 @@ struct HistoryView: View {
                 }
             }
             .navigationTitle("历史")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Button {
+                            filterProfileId = nil
+                        } label: {
+                            if filterProfileId == nil {
+                                Label("全部成员", systemImage: "checkmark")
+                            } else {
+                                Text("全部成员")
+                            }
+                        }
+                        ForEach(profileStore.profiles) { member in
+                            Button {
+                                filterProfileId = member.id
+                            } label: {
+                                if filterProfileId == member.id {
+                                    Label(member.name, systemImage: "checkmark")
+                                } else {
+                                    Text(member.name)
+                                }
+                            }
+                        }
+                    } label: {
+                        Label(filterLabel, systemImage: "person.2")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingManualEntry = true
+                    } label: {
+                        Label("手动录入", systemImage: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $showingManualEntry) {
+                ManualEntryView(profileStore: profileStore) { record in
+                    recordStore.add(record)
+                    HealthKitManager.shared.saveWeight(kg: record.weightKg,
+                                                       bmi: record.bmi,
+                                                       bodyFatPercent: record.composition?.bodyFatPercent,
+                                                       date: record.date)
+                }
+            }
         }
     }
 
+    private var filterLabel: String {
+        guard let filterProfileId,
+              let member = profileStore.profile(id: filterProfileId) else {
+            return "全部成员"
+        }
+        return member.name
+    }
+
     // MARK: - Stats glass card
-    //
-    // 概览做成列表上方的一张独立玻璃卡（不在 List 行内用 glassEffect，
-    // 避免列表复用/裁切与玻璃材质冲突）；下面的记录行保持普通样式。
 
     private var statsCard: some View {
         VStack(spacing: 10) {
@@ -45,12 +112,12 @@ struct HistoryView: View {
                     statsRow("最近 BMI", value: String(format: "%.1f", bmi))
                 }
             }
-            if let min = recordStore.records.map(\.weightKg).min(),
-               let max = recordStore.records.map(\.weightKg).max() {
+            if let min = filteredRecords.map(\.weightKg).min(),
+               let max = filteredRecords.map(\.weightKg).max() {
                 statsRow("最低 / 最高",
                          value: String(format: "%.2f / %.2f kg", min, max))
             }
-            statsRow("记录条数", value: "\(recordStore.records.count)")
+            statsRow("记录条数", value: "\(filteredRecords.count)")
         }
         .padding()
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
@@ -71,7 +138,7 @@ struct HistoryView: View {
 
     private var chartSection: some View {
         Section("趋势") {
-            Chart(recordStore.records) { record in
+            Chart(filteredRecords) { record in
                 LineMark(
                     x: .value("日期", record.date),
                     y: .value("体重(kg)", record.weightKg)
@@ -102,6 +169,11 @@ struct HistoryView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
+                    if filterProfileId == nil {
+                        Text(profileStore.profile(id: record.profileId)?.name ?? "已删除的成员")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                     if record.impedance1 != nil || record.impedance2 != nil {
                         Text("原始阻抗：\(record.impedance1.map(String.init) ?? "-") Ω / \(record.impedance2.map(String.init) ?? "-") Ω")
                             .font(.footnote)
@@ -116,10 +188,103 @@ struct HistoryView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                .contextMenu {
+                    Menu("改归属") {
+                        ForEach(profileStore.profiles) { member in
+                            Button(member.name) {
+                                var moved = record
+                                moved.profileId = member.id
+                                recordStore.update(moved)
+                            }
+                        }
+                    }
+                }
             }
             .onDelete { offsets in
                 for index in offsets {
                     recordStore.delete(sortedDescending[index])
+                }
+            }
+        }
+    }
+}
+
+/// 手动录入体重：选成员、打字输入体重（小数键盘）、选日期。
+/// 没有阻抗，身体成分走无阻抗回退公式估算。
+struct ManualEntryView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var profileStore: ProfileStore
+    let onSave: (WeightRecord) -> Void
+
+    @State private var memberId: UUID
+    @State private var weightText: String = ""
+    @State private var date: Date = Date()
+
+    init(profileStore: ProfileStore, onSave: @escaping (WeightRecord) -> Void) {
+        self.profileStore = profileStore
+        self.onSave = onSave
+        _memberId = State(initialValue: profileStore.currentId)
+    }
+
+    private var parsedWeight: Double? {
+        let normalized = weightText.replacingOccurrences(of: ",", with: ".")
+        guard let value = Double(normalized), (20...400).contains(value) else { return nil }
+        return value
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("成员") {
+                    Picker("记到谁名下", selection: $memberId) {
+                        ForEach(profileStore.profiles) { member in
+                            Text(member.name).tag(member.id)
+                        }
+                    }
+                }
+                Section {
+                    HStack {
+                        Text("体重")
+                        Spacer()
+                        TextField("kg", text: $weightText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 110)
+                        Text("kg")
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("体重（手动输入）")
+                } footer: {
+                    Text("范围 20–400 kg。手动记录没有阻抗，体脂等指标用无阻抗公式估算。")
+                }
+                Section("日期") {
+                    DatePicker("时间", selection: $date)
+                }
+            }
+            .navigationTitle("手动录入")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        guard let weight = parsedWeight,
+                              let member = profileStore.profile(id: memberId) else { return }
+                        let composition = BodyCompositionCalculator.compute(
+                            weightKg: weight,
+                            impedanceOhms: nil,
+                            profile: member)
+                        let record = WeightRecord(date: date,
+                                                  weightKg: weight,
+                                                  heightCm: member.heightCm,
+                                                  composition: composition,
+                                                  profileId: member.id)
+                        onSave(record)
+                        dismiss()
+                    }
+                    .disabled(parsedWeight == nil)
                 }
             }
         }
