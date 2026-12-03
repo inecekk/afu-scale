@@ -54,5 +54,12 @@ struct ContentView: View {
                                   impedance2: measurement.impedance2,
                                   heightCm: profile.heightCm)
         recordStore.add(record)
+
+        // v2 苹果健康中转（可选、默认关）：本地保存成功后顺带写入苹果健康，
+        // 供阿福绑定苹果健康时尝试读取。去重已在上方完成，所以不会重复写；
+        // 未开启/未授权/不可用时 HealthKitManager 内部会静默跳过，不影响本地记录。
+        HealthKitManager.shared.saveWeight(kg: record.weightKg,
+                                           bmi: record.bmi,
+                                           date: record.date)
     }
 }
