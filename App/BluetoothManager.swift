@@ -125,7 +125,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
             case .poweredOff:
                 self.state = .bluetoothOff
             case .unauthorized:
-                self.lastErrorMessage = "蓝牙权限未授权，请在系统设置里允许「简秤」使用蓝牙。"
+                self.lastErrorMessage = "蓝牙权限未授权，请在系统设置里允许「体衡」使用蓝牙。"
                 self.state = .idle
             default:
                 break

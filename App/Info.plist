@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>简秤</string>
+	<string>体衡</string>
 	<key>CFBundleName</key>
-	<string>简秤</string>
+	<string>体衡</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>简秤需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。</string>
+	<string>体衡需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>简秤需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。</string>
+	<string>体衡需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>简秤只会把你用自己的体脂秤测到的体重、BMI 和体脂率估算值写入苹果「健康」App，不会写入任何其他数据。是否写入由你在设置里手动开启。</string>
+	<string>体衡只会把你用自己的体脂秤测到的体重、BMI 和体脂率估算值写入苹果「健康」App，不会写入任何其他数据。是否写入由你在设置里手动开启。</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>简秤不读取你的任何健康数据。这个说明仅因系统要求而提供：简秤只写入你自己测到的体重、BMI 和体脂率估算值。</string>
+	<string>体衡不读取你的任何健康数据。这个说明仅因系统要求而提供：体衡只写入你自己测到的体重、BMI 和体脂率估算值。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

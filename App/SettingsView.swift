@@ -47,7 +47,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("开启后每次称重会把体重写入 iPhone「健康」App，可再在阿福里绑定苹果健康尝试同步。仅写入体重/BMI，不读取任何健康数据。")
                 }
-                .onChange(of: healthKitEnabled) { enabled in
+                .onChange(of: healthKitEnabled) { _, enabled in
                     // 打开开关时才请求写入授权；拒绝了也不影响本地记录功能。
                     if enabled {
                         Task {
@@ -57,7 +57,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("简秤只连接你自己的沃莱 A1 体脂秤，不联网、不登录，所有数据只保存在这台手机本地。体脂率等指标是蚂蚁阿福用自家算法在 App 端算的，不在秤的蓝牙数据里，所以简秤不显示体脂率，只显示体重、BMI 和原始阻抗。")
+                    Text("体衡只连接你自己的沃莱 A1 体脂秤，不联网、不登录，所有数据只保存在这台手机本地。体脂率等指标是蚂蚁阿福用自家算法在 App 端算的，不在秤的蓝牙数据里，所以体衡不显示体脂率，只显示体重、BMI 和原始阻抗。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {

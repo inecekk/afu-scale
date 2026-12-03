@@ -50,7 +50,7 @@ struct MeasureView: View {
                 }
                 .padding(.vertical)
             }
-            .navigationTitle("简秤")
+            .navigationTitle("体衡")
         }
     }
 

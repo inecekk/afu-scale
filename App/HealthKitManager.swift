@@ -1,7 +1,7 @@
 import Foundation
 import HealthKit
 
-/// 苹果健康（HealthKit）中转桥：把简秤测到的体重 / BMI **写入** iPhone「健康」App。
+/// 苹果健康（HealthKit）中转桥：把体衡测到的体重 / BMI **写入** iPhone「健康」App。
 ///
 /// 设计约束（v2）：
 /// - 只写不读：只申请 bodyMass（体重）与 bodyMassIndex（BMI）两个类型的写入（share）权限，
@@ -87,7 +87,7 @@ final class HealthKitManager {
                                             end: date))
         }
 
-        // 体脂率是简秤的估算值（非阿福官方算法）；HealthKit 的 percent 单位是分数，25% 写 0.25。
+        // 体脂率是体衡的估算值（非阿福官方算法）；HealthKit 的 percent 单位是分数，25% 写 0.25。
         if let bodyFatPercent,
            let bodyFatType = HKQuantityType.quantityType(forIdentifier: .bodyFatPercentage) {
             let quantity = HKQuantity(unit: .percent(), doubleValue: bodyFatPercent / 100.0)
