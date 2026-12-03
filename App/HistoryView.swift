@@ -394,29 +394,7 @@ struct RecordDetailView: View {
         if let bmi = working.bmi {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    // BMI 刻度条：15–40，四段等级色，三角标记当前位置。
-                    GeometryReader { geo in
-                        let minV = 15.0, maxV = 40.0
-                        let w = geo.size.width
-                        func x(_ v: Double) -> CGFloat {
-                            CGFloat((min(max(v, minV), maxV) - minV) / (maxV - minV)) * w
-                        }
-                        ZStack(alignment: .topLeading) {
-                            HStack(spacing: 0) {
-                                Color.blue.frame(width: x(18.5))
-                                Color.green.frame(width: x(23) - x(18.5))
-                                Color.orange.frame(width: x(27.5) - x(23))
-                                Color.red.frame(width: w - x(27.5))
-                            }
-                            .frame(height: 10)
-                            .clipShape(.capsule)
-                            Image(systemName: "arrowtriangle.down.fill")
-                                .font(.system(size: 10))
-                                .foregroundStyle(.primary)
-                                .offset(x: x(bmi) - 5, y: 12)
-                        }
-                    }
-                    .frame(height: 26)
+                    BMIGaugeBar(bmi: bmi)
                     HStack {
                         Text("偏瘦 <18.5")
                         Spacer()
@@ -584,6 +562,40 @@ struct RecordDetailView: View {
             Text(value)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// BMI 刻度条：15–40 四段等级色（新加坡 HPB 分级界线 18.5 / 23 / 27.5），
+/// 三角标记当前位置。单独成 View 是因为 ViewBuilder 闭包里不能声明本地函数。
+struct BMIGaugeBar: View {
+    let bmi: Double
+
+    private let minV = 15.0
+    private let maxV = 40.0
+
+    private func x(_ value: Double, width: CGFloat) -> CGFloat {
+        CGFloat((min(max(value, minV), maxV) - minV) / (maxV - minV)) * width
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            ZStack(alignment: .topLeading) {
+                HStack(spacing: 0) {
+                    Color.blue.frame(width: x(18.5, width: w))
+                    Color.green.frame(width: x(23, width: w) - x(18.5, width: w))
+                    Color.orange.frame(width: x(27.5, width: w) - x(23, width: w))
+                    Color.red.frame(width: w - x(27.5, width: w))
+                }
+                .frame(height: 10)
+                .clipShape(.capsule)
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.primary)
+                    .offset(x: x(bmi, width: w) - 5, y: 12)
+            }
+        }
+        .frame(height: 26)
     }
 }
 
