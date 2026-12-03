@@ -31,6 +31,8 @@ final class BluetoothManager: NSObject, ObservableObject {
     @Published private(set) var liveWeightKg: Double?
     @Published private(set) var liveImpedance1: Int?
     @Published private(set) var liveImpedance2: Int?
+    /// 供体成分估算使用的主阻抗（Ω），随最近一个包更新。
+    @Published private(set) var liveImpedanceOhms: Int?
     @Published private(set) var isLocked = false
     @Published var lastErrorMessage: String?
 
@@ -97,6 +99,7 @@ final class BluetoothManager: NSObject, ObservableObject {
         liveWeightKg = nil
         liveImpedance1 = nil
         liveImpedance2 = nil
+        liveImpedanceOhms = nil
         isLocked = false
     }
 
@@ -239,9 +242,18 @@ extension BluetoothManager: CBPeripheralDelegate {
               let value = characteristic.value,
               let measurement = ScalePacketParser.parse(value) else { return }
         Task { @MainActor in
+            // 协议 B 的纯阻抗包没有体重：只更新阻抗，不动体重/锁定状态。
+            if measurement.kind == .impedanceOnly {
+                self.liveImpedance1 = measurement.impedance1
+                self.liveImpedanceOhms = measurement.impedanceOhms
+                return
+            }
             self.liveWeightKg = measurement.weightKg
             self.liveImpedance1 = measurement.impedance1
             self.liveImpedance2 = measurement.impedance2
+            if let ohms = measurement.impedanceOhms {
+                self.liveImpedanceOhms = ohms
+            }
             self.isLocked = measurement.isLocked
             if measurement.isLocked {
                 self.onLockedMeasurement?(measurement)

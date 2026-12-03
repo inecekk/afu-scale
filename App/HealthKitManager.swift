@@ -32,7 +32,7 @@ final class HealthKitManager {
         UserDefaults.standard.bool(forKey: Self.enabledKey)
     }
 
-    /// 只申请写入这两个类型，不读任何数据。
+    /// 只申请写入这三个类型，不读任何数据。
     private var typesToShare: Set<HKSampleType> {
         var types: Set<HKSampleType> = []
         if let bodyMass = HKQuantityType.quantityType(forIdentifier: .bodyMass) {
@@ -40,6 +40,9 @@ final class HealthKitManager {
         }
         if let bmi = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex) {
             types.insert(bmi)
+        }
+        if let bodyFat = HKQuantityType.quantityType(forIdentifier: .bodyFatPercentage) {
+            types.insert(bodyFat)
         }
         return types
     }
@@ -63,7 +66,7 @@ final class HealthKitManager {
     /// - 开关未开、HealthKit 不可用时直接跳过；
     /// - 授权状态无法可靠查询写入权限（系统出于隐私不告知 share 授权结果），
     ///   因此直接尝试保存，失败只打印日志、绝不抛给 UI。
-    func saveWeight(kg: Double, bmi: Double?, date: Date) {
+    func saveWeight(kg: Double, bmi: Double?, bodyFatPercent: Double? = nil, date: Date) {
         guard isEnabled, let store, Self.isAvailable else { return }
 
         var samples: [HKQuantitySample] = []
@@ -79,6 +82,16 @@ final class HealthKitManager {
         if let bmi, let bmiType = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex) {
             let quantity = HKQuantity(unit: .count(), doubleValue: bmi)
             samples.append(HKQuantitySample(type: bmiType,
+                                            quantity: quantity,
+                                            start: date,
+                                            end: date))
+        }
+
+        // 体脂率是简秤的估算值（非阿福官方算法）；HealthKit 的 percent 单位是分数，25% 写 0.25。
+        if let bodyFatPercent,
+           let bodyFatType = HKQuantityType.quantityType(forIdentifier: .bodyFatPercentage) {
+            let quantity = HKQuantity(unit: .percent(), doubleValue: bodyFatPercent / 100.0)
+            samples.append(HKQuantitySample(type: bodyFatType,
                                             quantity: quantity,
                                             start: date,
                                             end: date))

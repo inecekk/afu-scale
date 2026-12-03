@@ -66,19 +66,24 @@ struct WeightRecord: Identifiable, Codable, Equatable {
     var impedance2: Int?
     /// 测量时的身高，用于日后回看 BMI（档案改了也不影响历史记录）。
     var heightCm: Int
+    /// 身体成分估算（体脂率/水分/肌肉等）。v3 新增，老记录没有此字段时为 nil，
+    /// Codable 对可选字段缺失自动解为 nil，不影响旧数据读取。
+    var composition: BodyComposition?
 
     init(id: UUID = UUID(),
          date: Date = Date(),
          weightKg: Double,
          impedance1: Int? = nil,
          impedance2: Int? = nil,
-         heightCm: Int) {
+         heightCm: Int,
+         composition: BodyComposition? = nil) {
         self.id = id
         self.date = date
         self.weightKg = weightKg
         self.impedance1 = impedance1
         self.impedance2 = impedance2
         self.heightCm = heightCm
+        self.composition = composition
     }
 
     var bmi: Double? {

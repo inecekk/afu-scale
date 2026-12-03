@@ -12,12 +12,18 @@ struct HistoryView: View {
         NavigationStack {
             Group {
                 if recordStore.records.isEmpty {
-                    ContentUnavailableViewCompat()
+                    ContentUnavailableView {
+                        Label("还没有记录", systemImage: "scalemass")
+                    } description: {
+                        Text("去「测量」页站上秤测一次，这里就会出现历史和趋势。")
+                    }
                 } else {
-                    List {
-                        statsSection
-                        chartSection
-                        recordsSection
+                    VStack(spacing: 16) {
+                        statsCard
+                        List {
+                            chartSection
+                            recordsSection
+                        }
                     }
                 }
             }
@@ -25,25 +31,43 @@ struct HistoryView: View {
         }
     }
 
-    // MARK: - Sections
+    // MARK: - Stats glass card
+    //
+    // 概览做成列表上方的一张独立玻璃卡（不在 List 行内用 glassEffect，
+    // 避免列表复用/裁切与玻璃材质冲突）；下面的记录行保持普通样式。
 
-    private var statsSection: some View {
-        Section("概览") {
+    private var statsCard: some View {
+        VStack(spacing: 10) {
             if let latest = sortedDescending.first {
-                LabeledContent("最近一次",
-                               value: String(format: "%.2f kg", latest.weightKg))
+                statsRow("最近一次",
+                         value: String(format: "%.2f kg", latest.weightKg))
                 if let bmi = latest.bmi {
-                    LabeledContent("最近 BMI", value: String(format: "%.1f", bmi))
+                    statsRow("最近 BMI", value: String(format: "%.1f", bmi))
                 }
             }
             if let min = recordStore.records.map(\.weightKg).min(),
                let max = recordStore.records.map(\.weightKg).max() {
-                LabeledContent("最低 / 最高",
-                               value: String(format: "%.2f / %.2f kg", min, max))
+                statsRow("最低 / 最高",
+                         value: String(format: "%.2f / %.2f kg", min, max))
             }
-            LabeledContent("记录条数", value: "\(recordStore.records.count)")
+            statsRow("记录条数", value: "\(recordStore.records.count)")
+        }
+        .padding()
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .padding(.horizontal)
+        .padding(.top)
+    }
+
+    private func statsRow(_ title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value)
+                .foregroundStyle(.secondary)
         }
     }
+
+    // MARK: - Sections
 
     private var chartSection: some View {
         Section("趋势") {
@@ -83,6 +107,14 @@ struct HistoryView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    if let composition = record.composition {
+                        Text(String(format: "体脂 %.1f%% · 水分 %.1f%% · 肌肉 %.1f kg（估算）",
+                                    composition.bodyFatPercent,
+                                    composition.waterPercent,
+                                    composition.muscleMassKg))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .onDelete { offsets in
@@ -90,24 +122,6 @@ struct HistoryView: View {
                     recordStore.delete(sortedDescending[index])
                 }
             }
-        }
-    }
-}
-
-/// iOS 16 没有 ContentUnavailableView（iOS 17 才有），用一个简单占位实现。
-private struct ContentUnavailableViewCompat: View {
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "scalemass")
-                .font(.largeTitle)
-                .foregroundStyle(.secondary)
-            Text("还没有记录")
-                .font(.headline)
-            Text("去「测量」页站上秤测一次，这里就会出现历史和趋势。")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
         }
     }
 }

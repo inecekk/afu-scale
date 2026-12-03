@@ -36,7 +36,7 @@ struct ContentView: View {
                 saveLocked(measurement)
             }
         }
-        .onChange(of: profile) { newProfile in
+        .onChange(of: profile) { _, newProfile in
             newProfile.save()
             bluetooth.profile = newProfile
         }
@@ -48,18 +48,32 @@ struct ContentView: View {
         guard now.timeIntervalSince(lastSavedAt) > 3 else { return }
         lastSavedAt = now
 
+        // 锁定包自带阻抗优先；没有（或为 0）时用连接层最近收到的阻抗
+        // （协议 B 的阻抗可能单独走 0xD6 包，先后到达）。
+        let impedanceOhms = (measurement.impedanceOhms ?? 0) > 0
+            ? measurement.impedanceOhms
+            : bluetooth.liveImpedanceOhms
+
+        // v3 身体成分估算：公开 BIA 经验公式，非阿福官方算法，界面有标注。
+        let composition = BodyCompositionCalculator.compute(
+            weightKg: measurement.weightKg,
+            impedanceOhms: impedanceOhms,
+            profile: profile)
+
         let record = WeightRecord(date: now,
                                   weightKg: measurement.weightKg,
                                   impedance1: measurement.impedance1,
                                   impedance2: measurement.impedance2,
-                                  heightCm: profile.heightCm)
+                                  heightCm: profile.heightCm,
+                                  composition: composition)
         recordStore.add(record)
 
-        // v2 苹果健康中转（可选、默认关）：本地保存成功后顺带写入苹果健康，
+        // 苹果健康中转（可选、默认关）：本地保存成功后顺带写入苹果健康，
         // 供阿福绑定苹果健康时尝试读取。去重已在上方完成，所以不会重复写；
         // 未开启/未授权/不可用时 HealthKitManager 内部会静默跳过，不影响本地记录。
         HealthKitManager.shared.saveWeight(kg: record.weightKg,
                                            bmi: record.bmi,
+                                           bodyFatPercent: composition?.bodyFatPercent,
                                            date: record.date)
     }
 }
