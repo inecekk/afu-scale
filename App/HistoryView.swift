@@ -155,38 +155,12 @@ struct HistoryView: View {
     private var recordsSection: some View {
         Section("全部记录") {
             ForEach(sortedDescending) { record in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(String(format: "%.2f kg", record.weightKg))
-                            .font(.headline)
-                        if let bmi = record.bmi {
-                            Text(String(format: "BMI %.1f", bmi))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(record.date, format: .dateTime.month().day().hour().minute())
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    if filterProfileId == nil {
-                        Text(profileStore.profile(id: record.profileId)?.name ?? "已删除的成员")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    if record.impedance1 != nil || record.impedance2 != nil {
-                        Text("原始阻抗：\(record.impedance1.map(String.init) ?? "-") Ω / \(record.impedance2.map(String.init) ?? "-") Ω")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let composition = record.composition {
-                        Text(String(format: "体脂 %.1f%% · 水分 %.1f%% · 肌肉 %.1f kg（估算）",
-                                    composition.bodyFatPercent,
-                                    composition.waterPercent,
-                                    composition.muscleMassKg))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                NavigationLink {
+                    RecordDetailView(record: record,
+                                     profileStore: profileStore,
+                                     recordStore: recordStore)
+                } label: {
+                    recordRow(record)
                 }
                 .contextMenu {
                     Menu("改归属") {
@@ -205,6 +179,142 @@ struct HistoryView: View {
                     recordStore.delete(sortedDescending[index])
                 }
             }
+        }
+    }
+
+    private func recordRow(_ record: WeightRecord) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(String(format: "%.2f kg", record.weightKg))
+                    .font(.headline)
+                if let bmi = record.bmi {
+                    Text(String(format: "BMI %.1f", bmi))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(record.date, format: .dateTime.month().day().hour().minute())
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            if filterProfileId == nil {
+                Text(profileStore.profile(id: record.profileId)?.name ?? "已删除的成员")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if record.impedance1 != nil || record.impedance2 != nil {
+                Text("原始阻抗：\(record.impedance1.map(String.init) ?? "-") Ω / \(record.impedance2.map(String.init) ?? "-") Ω")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if let composition = record.composition {
+                Text(String(format: "体脂 %.1f%% · 水分 %.1f%% · 肌肉 %.1f kg（估算）",
+                            composition.bodyFatPercent,
+                            composition.waterPercent,
+                            composition.muscleMassKg))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// 记录详情：点历史列表里的一条记录进来，看完整信息，
+/// 也可以在这里改归属或删除。
+struct RecordDetailView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var profileStore: ProfileStore
+    @ObservedObject var recordStore: RecordStore
+    @State private var working: WeightRecord
+
+    init(record: WeightRecord,
+         profileStore: ProfileStore,
+         recordStore: RecordStore) {
+        self.profileStore = profileStore
+        self.recordStore = recordStore
+        _working = State(initialValue: record)
+    }
+
+    var body: some View {
+        List {
+            Section("概览") {
+                detailRow("成员", profileStore.profile(id: working.profileId)?.name ?? "已删除的成员")
+                detailRow("日期", working.date.formatted(date: .complete, time: .omitted))
+                detailRow("时间", working.date.formatted(date: .omitted, time: .shortened))
+                detailRow("体重", String(format: "%.2f kg", working.weightKg))
+                if let bmi = working.bmi {
+                    detailRow("BMI", String(format: "%.1f", bmi))
+                }
+                detailRow("测量时身高", "\(working.heightCm) cm")
+            }
+
+            if working.impedance1 != nil || working.impedance2 != nil {
+                Section("原始阻抗（秤的蓝牙原始数值）") {
+                    detailRow("阻抗 1", working.impedance1.map { "\($0) Ω" } ?? "-")
+                    detailRow("阻抗 2", working.impedance2.map { "\($0) Ω" } ?? "-")
+                }
+            }
+
+            if let composition = working.composition {
+                Section {
+                    detailRow("体脂率", String(format: "%.1f%% / %.1f kg",
+                                               composition.bodyFatPercent, composition.bodyFatMassKg))
+                    detailRow("体水分率", String(format: "%.1f%% / %.1f kg",
+                                                 composition.waterPercent, composition.waterMassKg))
+                    detailRow("肌肉量", String(format: "%.1f kg / %.1f%%",
+                                               composition.muscleMassKg, composition.musclePercent))
+                    detailRow("骨骼肌", String(format: "%.1f kg / %.1f%%",
+                                               composition.skeletalMuscleMassKg, composition.skeletalMusclePercent))
+                    detailRow("蛋白质", String(format: "%.1f%% / %.1f kg",
+                                               composition.proteinPercent, composition.proteinMassKg))
+                    detailRow("骨量", String(format: "%.1f kg / %.1f%%",
+                                             composition.boneMassKg, composition.bonePercent))
+                    detailRow("皮下脂肪", String(format: "%.1f%% / %.1f kg",
+                                                composition.subcutaneousFatPercent, composition.subcutaneousFatMassKg))
+                    detailRow("估算所用阻抗",
+                              composition.impedanceUsedOhms.map { "\($0) Ω" } ?? "无（回退公式）")
+                } header: {
+                    Text("身体成分（估算）")
+                } footer: {
+                    Text("按公开 BIA 经验公式估算，非阿福官方算法，仅供趋势参考。手动录入的记录没有阻抗，体脂走无阻抗回退公式。")
+                }
+            }
+
+            Section {
+                Menu {
+                    ForEach(profileStore.profiles) { member in
+                        Button(member.name) {
+                            working.profileId = member.id
+                            recordStore.update(working)
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Text("改归属")
+                        Spacer()
+                        Text(profileStore.profile(id: working.profileId)?.name ?? "已删除的成员")
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Button("删除这条记录", role: .destructive) {
+                    recordStore.delete(working)
+                    dismiss()
+                }
+            }
+        }
+        .navigationTitle("记录详情")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func detailRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value)
+                .foregroundStyle(.secondary)
         }
     }
 }
