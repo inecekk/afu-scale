@@ -6,6 +6,10 @@
 	<string>体衡</string>
 	<key>CFBundleName</key>
 	<string>体衡</string>
+	<key>CFBundleShortVersionString</key>
+	<string>3.1</string>
+	<key>CFBundleVersion</key>
+	<string>4</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>体衡需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
