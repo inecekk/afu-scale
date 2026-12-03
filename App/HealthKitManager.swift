@@ -69,7 +69,7 @@ final class HealthKitManager {
         var samples: [HKQuantitySample] = []
 
         if let bodyMassType = HKQuantityType.quantityType(forIdentifier: .bodyMass) {
-            let quantity = HKQuantity(value: kg, unit: .gramUnit(with: .kilo))
+            let quantity = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: kg)
             samples.append(HKQuantitySample(type: bodyMassType,
                                             quantity: quantity,
                                             start: date,
@@ -77,7 +77,7 @@ final class HealthKitManager {
         }
 
         if let bmi, let bmiType = HKQuantityType.quantityType(forIdentifier: .bodyMassIndex) {
-            let quantity = HKQuantity(value: bmi, unit: .count())
+            let quantity = HKQuantity(unit: .count(), doubleValue: bmi)
             samples.append(HKQuantitySample(type: bmiType,
                                             quantity: quantity,
                                             start: date,
