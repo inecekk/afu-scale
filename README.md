@@ -44,6 +44,28 @@ FFB2 通知包（包头 `0xAC`，常见 20 字节）：
 python3 tools/parse_check.py   # 牛奶样例 13.75 kg；完整锁定包 67.25 kg、阻抗 575/519 -> PASS
 ```
 
+## v2：苹果健康中转（尝试同步进阿福）
+
+v2 新增一个可选的苹果健康（HealthKit）中转桥，思路是：简秤称完 → 写入 iPhone
+「健康」App → 阿福绑定苹果健康作为数据源时，有可能把这条体重读进去。
+
+- **默认关闭、纯写入**：在「档案」页打开「同步到苹果健康」开关后才会写；
+  只写体重（bodyMass）和 BMI（bodyMassIndex）两个类型，**不申请任何读取权限**。
+- 写入失败、未授权或设备不支持 HealthKit 时静默跳过，本地记录照常保存，
+  App 行为与 v1 完全一致。HealthKit 是系统本地框架，全程不联网。
+- 使用步骤：
+  1. 简秤「档案」页打开「同步到苹果健康」，在系统弹窗里允许写入体重/BMI；
+  2. 打开蚂蚁阿福 App，按它的流程绑定「苹果健康」作为数据来源；
+  3. 用简秤正常称一次；
+  4. 回阿福检查这条体重是否出现。
+
+> **未验证事项（实话）**：阿福官方材料明确列出的苹果健康数据类型是步数、
+> 心率、睡眠等，**没有明说会导入体重（bodyMass）**，所以这条中转路能不能通
+> 只能装上实测。另外，HealthKit 需要 `com.apple.developer.healthkit`
+> entitlement（已包含在 `App/AfuScale.entitlements`），它在 SideStore
+> 免费账号自签下能否顺利签入，也要等第一次安装时确认；签不进去的表现通常是
+> App 装不上或健康开关无效，届时把现象反馈回来再调整。
+
 ## 已知限制：为什么不显示体脂率
 
 体脂率、肌肉量、水分等指标**不在秤的蓝牙数据包里**。它们是蚂蚁阿福在 App 端用
@@ -87,7 +109,9 @@ App/
   BluetoothManager.swift   CoreBluetooth 扫描/连接/通知
   ScalePacketParser.swift  数据包解析 + 触发命令
   Models.swift             档案、记录、本地 JSON 存储
-  Info.plist               蓝牙用途说明（中文）等
+  HealthKitManager.swift   v2 苹果健康中转（只写体重/BMI，默认关）
+  AfuScale.entitlements    HealthKit entitlement
+  Info.plist               蓝牙/健康用途说明（中文）等
 project.yml                XcodeGen 工程定义（bundle id: com.kcv.afuscale）
 .github/workflows/build-ipa.yml
 tools/parse_check.py       解析逻辑验证脚本

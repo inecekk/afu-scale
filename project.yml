@@ -20,6 +20,10 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: App
+    dependencies:
+      - sdk: HealthKit.framework
+    entitlements:
+      path: App/AfuScale.entitlements
     info:
       path: App/Info.plist
       properties:
@@ -27,6 +31,8 @@ targets:
         CFBundleName: 简秤
         NSBluetoothAlwaysUsageDescription: 简秤需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。
         NSBluetoothPeripheralUsageDescription: 简秤需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。
+        NSHealthUpdateUsageDescription: 简秤只会把你用自己的体脂秤测到的体重和 BMI 写入苹果「健康」App，不会写入任何其他数据。是否写入由你在设置里手动开启。
+        NSHealthShareUsageDescription: 简秤不读取你的任何健康数据。这个说明仅因系统要求而提供：简秤只写入你自己测到的体重和 BMI。
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UILaunchScreen: {}
@@ -36,8 +42,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kcv.afuscale
         PRODUCT_NAME: AfuScale
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         GENERATE_INFOPLIST_FILE: NO
