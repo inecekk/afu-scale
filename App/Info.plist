@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>简秤</string>
+	<key>CFBundleName</key>
+	<string>简秤</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>简秤需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>简秤需要使用蓝牙连接你自己的沃莱 A1 体脂秤来读取体重。数据只保存在本机，不会上传到任何服务器。</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>
